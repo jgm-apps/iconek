@@ -1,0 +1,47 @@
+# Conek with automatic HTTPS (Caddy gets a free certificate from Let's Encrypt).
+#
+#   1. Point a DNS name at this server, e.g. board.yourschool.edu
+#   2. DOMAIN=board.yourschool.edu docker compose up -d
+#   3. docker compose logs app    (shows the first administrator password)
+#
+# See DEPLOY.md for backups, updates and other options.
+services:
+  app:
+    build: .
+    # Or skip building and use the image published by GitHub Actions (see .github/workflows/docker.yml):
+    # image: ghcr.io/YOUR-GITHUB-NAME/conek:latest
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # The proxy runs in the same Docker network, so trust private addresses for the visitor's IP.
+      TRUST_PROXY: loopback,uniquelocal
+      BACKUP_DIR: /backups
+      BACKUP_KEEP: "7"
+      MAX_UPLOAD_MB: "200"
+    volumes:
+      - ib-data:/data
+      - ./backups:/backups
+    expose:
+      - "3001"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN to the web address of this server, e.g. board.yourschool.edu}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  ib-data:
+  caddy-data:
+  caddy-config:

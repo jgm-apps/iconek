@@ -1,0 +1,9 @@
+{$DOMAIN} {
+	# Uploads of large presentations and videos (keep in step with MAX_UPLOAD_MB).
+	request_body {
+		max_size 210MB
+	}
+	encode zstd gzip
+	# Caddy passes WebSocket (live lesson) connections through automatically.
+	reverse_proxy app:3001
+}

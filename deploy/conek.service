@@ -1,0 +1,28 @@
+# systemd unit for running Conek without Docker.
+# Install: copy the built app to /opt/conek, create the user, then
+#   sudo cp deploy/conek.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now conek
+[Unit]
+Description=Conek
+After=network.target
+
+[Service]
+Type=simple
+User=conek
+WorkingDirectory=/opt/conek/server
+Environment=NODE_ENV=production
+Environment=PORT=3001
+Environment=DATA_DIR=/var/lib/conek
+Environment=BACKUP_DIR=/var/backups/conek
+Environment=TRUST_PROXY=loopback
+ExecStart=/usr/bin/node dist/index.js
+Restart=on-failure
+RestartSec=3
+# Give live lessons time to close cleanly on restart.
+TimeoutStopSec=15
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/conek /var/backups/conek
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+# One-click hosting on Render (render.com): the "Deploy to Render" button in the README reads this file.
+# Uses the Dockerfile (with LibreOffice for PowerPoint/Word) and a persistent disk for the database,
+# uploads and nightly backups. Render provides HTTPS and a web address; you can add your own domain.
+services:
+  - type: web
+    name: conek
+    runtime: docker
+    plan: starter            # a paid plan is needed for a persistent disk; free instances lose data
+    healthCheckPath: /api/health
+    disk:
+      name: conek-data
+      mountPath: /data
+      sizeGB: 10
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /data
+      - key: BACKUP_DIR
+        value: /data/backups
+      - key: BACKUP_KEEP
+        value: "7"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false            # Render asks for it when you deploy: the first administrator's password
